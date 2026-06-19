@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timer Lab</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --ink:#120D0B;          /* deep near-black, warm undertone */
+  --panel:#1B1411;
+  --panel-raised:#241A16;
+  --hairline:#3A2C25;
+  --parchment:#F3E9DC;     /* soft cream */
+  --muted:#A89684;         /* warm taupe-grey */
+  --amber:#FF8A5B;         /* friendly coral-orange */
+  --amber-dim:#6B3A26;
+  --teal:#5FC9B0;          /* warm sage-teal */
+  --bronze:#C58A56;
+  --silver:#D8CBBA;
+  --gold:#EBC15A;
+  --platinum:#A7E3D3;
+  --danger:#E66A78;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{background:var(--ink); color:var(--parchment); font-family:'Inter',sans-serif; min-height:100vh; scroll-behavior:smooth;}
+body{
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(255,138,91,0.07), transparent 42%),
+    radial-gradient(circle at 88% 92%, rgba(95,201,176,0.06), transparent 42%);
+}
+.display{font-family:'Space Grotesk',sans-serif;}
+.mono{font-family:'JetBrains Mono',monospace;}
+a{color:var(--amber); text-decoration:none;}
+::selection{background:var(--amber); color:var(--ink);}
+button{font-family:inherit; cursor:pointer;}
+button:focus-visible, input:focus-visible, a:focus-visible, .timer-card:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+
+@media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
+
+#view-about header.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:20px 32px; border-bottom:1px solid var(--hairline);
+  position:sticky; top:0; background:rgba(18,13,11,0.92); backdrop-filter:blur(10px); z-index:50;
+}
+#view-about .topbar-left{display:flex; align-items:center; gap:18px;}
+.login-link{
+  font-size:0.88rem; font-weight:600; color:var(--parchment); position:relative;
+  padding:6px 0; border-bottom:1px solid transparent; transition:border-color 0.15s ease, color 0.15s ease;
+}
+.login-link::before{ content:"→ "; color:var(--amber); }
+.login-link:hover{ color:var(--amber); border-color:var(--amber-dim); }
+#view-about .topbar-brand{display:flex; align-items:center; gap:10px;}
+#view-about .topbar-brand .mark{ width:24px; height:24px; border-radius:50%; border:2px solid var(--amber); position:relative; }
+#view-about .topbar-brand .mark::before{ content:""; position:absolute; top:50%; left:50%; width:1.5px; height:8px; background:var(--amber); transform-origin:bottom center; transform:translate(-50%,-100%) rotate(40deg); }
+#view-about .topbar-brand span{font-family:'Space Grotesk'; font-weight:700; font-size:0.98rem; letter-spacing:-0.01em; color:var(--muted);}
+nav.toplinks{display:flex; gap:26px;}
+nav.toplinks a{ font-size:0.85rem; color:var(--muted); font-weight:500; }
+nav.toplinks a:hover{ color:var(--parchment); }
+.topbar-cta{
+  padding:9px 18px; border-radius:999px; background:var(--amber); color:var(--ink);
+  font-size:0.85rem; font-weight:600;
+}
+.topbar-cta:hover{ opacity:0.92; }
+@media (max-width:760px){ nav.toplinks{display:none;} }
+
+.hero-about{
+  max-width:880px; margin:0 auto; padding:90px 28px 60px; text-align:center;
+  display:flex; flex-direction:column; align-items:center;
+}
+.hero-eyebrow{
+  font-size:0.76rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--amber);
+  margin-bottom:18px; display:flex; align-items:center; gap:10px;
+}
+.hero-eyebrow::before, .hero-eyebrow::after{ content:""; width:28px; height:1px; background:var(--amber-dim); }
+.hero-about h1{
+  font-family:'Space Grotesk'; font-size:clamp(2.2rem,5vw,3.4rem); font-weight:700; letter-spacing:-0.02em;
+  line-height:1.12; margin-bottom:22px;
+}
+.hero-about h1 .accent{ color:var(--amber); }
+.hero-about p.lead{ color:var(--muted); font-size:1.05rem; line-height:1.6; max-width:560px; margin-bottom:36px; }
+.hero-actions{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+.btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:14px 26px; border-radius:14px; border:none; font-weight:600; font-size:0.95rem; transition:transform 0.15s ease, opacity 0.15s ease; }
+.btn:active{ transform:scale(0.97); }
+.btn-primary{ background:var(--amber); color:var(--ink); }
+.btn-primary:hover{ opacity:0.92; }
+.btn-outline{ border:1px solid var(--hairline); color:var(--parchment); background:transparent; }
+.btn-outline:hover{ border-color:var(--muted); }
+
+.mini-dial{ width:140px; height:140px; margin:46px auto 0; position:relative; }
+.mini-dial svg{ width:100%; height:100%; transform:rotate(-90deg); }
+.mini-dial .track{ fill:none; stroke:var(--hairline); stroke-width:7; }
+.mini-dial .prog{ fill:none; stroke:var(--amber); stroke-width:7; stroke-linecap:round; stroke-dasharray:339.3; stroke-dashoffset:230; animation:sweep 6s ease-in-out infinite; }
+.mini-dial .center{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono'; font-size:1.1rem; color:var(--parchment); }
+@keyframes sweep{ 0%{stroke-dashoffset:339.3;} 50%{stroke-dashoffset:40;} 100%{stroke-dashoffset:339.3;} }
+
+#view-about section{ max-width:980px; margin:0 auto; padding:64px 28px; }
+#view-about section.alt{ background:var(--panel); border-top:1px solid var(--hairline); border-bottom:1px solid var(--hairline); max-width:none; }
+#view-about section.alt .inner{ max-width:980px; margin:0 auto; padding:0 0; }
+.section-eyebrow{ font-size:0.74rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+.section-title{ font-family:'Space Grotesk'; font-size:1.8rem; font-weight:700; letter-spacing:-0.01em; margin-bottom:18px; max-width:560px; }
+.section-sub{ color:var(--muted); font-size:0.98rem; line-height:1.6; max-width:560px; margin-bottom:40px; }
+
+.steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+.step{ border-top:1px solid var(--hairline); padding-top:20px; }
+.step .num{ font-family:'JetBrains Mono'; color:var(--amber); font-size:0.85rem; margin-bottom:10px; display:block; }
+.step h3{ font-family:'Space Grotesk'; font-size:1.05rem; margin-bottom:8px; }
+.step p{ color:var(--muted); font-size:0.88rem; line-height:1.55; }
+@media (max-width:700px){ .steps{ grid-template-columns:1fr; } }
+
+.tier-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.tier-card{ background:var(--panel-raised); border:1px solid var(--hairline); border-radius:14px; padding:22px 18px; text-align:center; }
+.tier-medal{ width:48px; height:48px; border-radius:50%; margin:0 auto 14px; }
+.tier-card h4{ font-family:'Space Grotesk'; font-size:0.95rem; margin-bottom:6px; }
+.tier-card p{ color:var(--muted); font-size:0.78rem; line-height:1.5; }
+@media (max-width:700px){ .tier-grid{ grid-template-columns:repeat(2,1fr); } }
+
+.ladder{ display:flex; flex-wrap:wrap; gap:10px; margin-top:34px; }
+.rung{ font-family:'JetBrains Mono'; font-size:0.78rem; padding:8px 14px; border-radius:999px; border:1px solid var(--hairline); color:var(--muted); }
+.rung.cap{ border-color:var(--amber-dim); color:var(--amber); }
+
+.feature-row{ display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center; }
+.feature-row .copy h3{ font-family:'Space Grotesk'; font-size:1.4rem; margin-bottom:14px; }
+.feature-row .copy p{ color:var(--muted); line-height:1.65; font-size:0.95rem; margin-bottom:14px; }
+.feature-row .copy ul{ list-style:none; display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+.feature-row .copy li{ display:flex; gap:10px; align-items:flex-start; color:var(--parchment); font-size:0.9rem; }
+.feature-row .copy li::before{ content:"•"; color:var(--amber); font-weight:700; }
+.visual-card{ background:var(--panel-raised); border:1px solid var(--hairline); border-radius:18px; padding:30px; display:flex; flex-direction:column; gap:14px; }
+.visual-card .vc-row{ display:flex; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--hairline); border-radius:12px; padding:14px 16px; }
+.visual-card .vc-row .vc-name{ font-size:0.88rem; font-weight:600; }
+.visual-card .vc-row .vc-len{ font-family:'JetBrains Mono'; color:var(--amber); font-size:0.95rem; }
+@media (max-width:760px){ .feature-row{ grid-template-columns:1fr; } }
+
+.faq-item{ border-bottom:1px solid var(--hairline); padding:20px 0; }
+.faq-item summary{ cursor:pointer; font-family:'Space Grotesk'; font-weight:600; font-size:1rem; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+.faq-item summary::-webkit-details-marker{ display:none; }
+.faq-item summary::after{ content:"+"; color:var(--amber); font-size:1.3rem; font-family:'Inter'; }
+.faq-item[open] summary::after{ content:"–"; }
+.faq-item p{ color:var(--muted); font-size:0.9rem; line-height:1.6; margin-top:12px; max-width:680px; }
+
+.cta-block{ text-align:center; padding:80px 28px; }
+.cta-block h2{ font-family:'Space Grotesk'; font-size:2rem; margin-bottom:16px; }
+.cta-block p{ color:var(--muted); margin-bottom:30px; }
+
+#view-about footer{ border-top:1px solid var(--hairline); padding:30px 32px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; }
+#view-about footer .fbrand{ display:flex; align-items:center; gap:10px; color:var(--muted); font-size:0.85rem; }
+#view-about footer nav{ display:flex; gap:20px; }
+#view-about footer nav a{ color:var(--muted); font-size:0.85rem; }
+#view-about footer nav a:hover{ color:var(--parchment); }
+
+#view-app .screen{display:none; min-height:100vh;}
+#view-app .screen.active{display:flex; flex-direction:column;}
+
+#login-screen{align-items:center; justify-content:center; padding:24px;}
+.login-card{
+  width:100%; max-width:420px; background:var(--panel); border:1px solid var(--hairline);
+  border-radius:18px; padding:40px 36px; text-align:center; position:relative; overflow:hidden;
+}
+.login-card::before{ content:""; position:absolute; top:-60px; right:-60px; width:160px; height:160px; border-radius:50%; border:1.5px solid var(--hairline); }
+.login-card::after{ content:""; position:absolute; top:-30px; right:-30px; width:160px; height:160px; border-radius:50%; border:1.5px solid var(--amber-dim); }
+.brand-mark{ width:56px; height:56px; border-radius:50%; border:3px solid var(--amber); margin:0 auto 18px; position:relative; }
+.brand-mark::before{ content:""; position:absolute; top:50%; left:50%; width:2px; height:18px; background:var(--amber); transform-origin:bottom center; transform:translate(-50%,-100%) rotate(35deg); border-radius:2px; }
+.brand-mark::after{ content:""; position:absolute; top:-6px; left:50%; width:8px; height:4px; background:var(--amber); transform:translateX(-50%); border-radius:2px; }
+.login-card h1{font-size:1.6rem; font-weight:700; letter-spacing:-0.01em; margin-bottom:6px;}
+.login-card p.sub{color:var(--muted); font-size:0.92rem; margin-bottom:28px; line-height:1.5;}
+.back-to-about{ display:block; text-align:left; font-size:0.8rem; color:var(--muted); margin-bottom:18px; }
+.back-to-about:hover{ color:var(--parchment); }
+.field-label{display:block; text-align:left; font-size:0.78rem; color:var(--muted); letter-spacing:0.04em; text-transform:uppercase; margin-bottom:8px;}
+#username-input{
+  width:100%; padding:14px 16px; font-size:1rem; background:var(--panel-raised); border:1px solid var(--hairline);
+  border-radius:10px; color:var(--parchment); margin-bottom:14px; font-family:'JetBrains Mono',monospace;
+}
+#username-input::placeholder{color:var(--muted);}
+.btn-primary.full, .btn-ghost{width:100%;}
+.btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--hairline); margin-top:10px;}
+.btn-ghost:hover{color:var(--parchment); border-color:var(--muted);}
+#login-error{color:var(--danger); font-size:0.85rem; margin-top:-4px; margin-bottom:10px; min-height:1.1em;}
+
+#app-screen{padding:0;}
+#view-app header.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 28px; border-bottom:1px solid var(--hairline);
+  position:sticky; top:0; background:rgba(18,13,11,0.92); backdrop-filter:blur(10px); z-index:10;
+}
+#view-app .topbar-left{display:flex; align-items:center; gap:18px;}
+#view-app .topbar-brand{display:flex; align-items:center; gap:12px;}
+#view-app .topbar-brand .mark{ width:28px; height:28px; border-radius:50%; border:2px solid var(--amber); position:relative; }
+#view-app .topbar-brand .mark::before{ content:""; position:absolute; top:50%; left:50%; width:1.5px; height:9px; background:var(--amber); transform-origin:bottom center; transform:translate(-50%,-100%) rotate(40deg); }
+#view-app .topbar-brand span{font-family:'Space Grotesk'; font-weight:700; font-size:1.05rem; letter-spacing:-0.01em;}
+.topbar-right{display:flex; align-items:center; gap:14px;}
+.user-chip{
+  display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--hairline);
+  padding:7px 14px 7px 7px; border-radius:999px; font-size:0.85rem; color:var(--muted);
+}
+.user-chip .dot{width:24px; height:24px; border-radius:50%; background:var(--amber-dim); color:var(--amber); display:flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:700; font-family:'Space Grotesk';}
+.icon-btn{
+  background:var(--panel); border:1px solid var(--hairline); color:var(--parchment);
+  width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative;
+}
+.icon-btn:hover{border-color:var(--muted);}
+.icon-btn .badge-pip{ position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:var(--teal); border:2px solid var(--ink); }
+.badge-pip.hide{display:none;}
+.link-btn{background:none; border:none; color:var(--muted); font-size:0.85rem; text-decoration:underline; text-decoration-color:var(--hairline); cursor:pointer;}
+.link-btn:hover{color:var(--parchment);}
+
+#view-app main{flex:1; max-width:980px; width:100%; margin:0 auto; padding:36px 28px 80px;}
+
+.hero{display:flex; flex-direction:column; align-items:center; padding:18px 0 44px; position:relative;}
+.hero h1{font-family:'Space Grotesk'; font-size:1.5rem; margin-bottom:30px; text-align:center; max-width:480px; line-height:1.35; color:var(--parchment);}
+.hero h1 .active-name{color:var(--amber);}
+
+.dial-wrap{position:relative; width:300px; height:300px; transition:transform 0.3s ease;}
+svg.dial{width:100%; height:100%; overflow:visible;}
+.dial-track{fill:none; stroke:var(--hairline); stroke-width:9; stroke-linejoin:round; stroke-linecap:round;}
+.dial-progress{
+  fill:none; stroke:url(#dial-gradient); stroke-width:10; stroke-linecap:round; stroke-linejoin:round;
+  transition:stroke-dashoffset 0.25s linear;
+  filter:drop-shadow(0 0 6px rgba(255,138,91,0.55));
+}
+.dial-head{ fill:var(--parchment); filter:drop-shadow(0 0 8px rgba(255,138,91,0.9)); transition:opacity 0.2s ease; }
+.dial-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.dial-time{font-family:'JetBrains Mono'; font-size:3rem; font-weight:500; letter-spacing:0.01em; transition:transform 0.15s ease;}
+.dial-state{font-size:0.78rem; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-top:6px;}
+
+/* running state: gentle breathing pulse + brighter glow */
+.dial-wrap.running{ animation:dial-breathe 3.2s ease-in-out infinite; }
+.dial-wrap.running .dial-progress{ filter:drop-shadow(0 0 11px rgba(255,138,91,0.8)); }
+@keyframes dial-breathe{ 0%,100%{transform:scale(1);} 50%{transform:scale(1.018);} }
+/* tick: small bounce on the digits each second while running */
+.dial-time.tick{ animation:tick-bounce 0.4s ease; }
+@keyframes tick-bounce{ 0%{transform:scale(1);} 30%{transform:scale(1.05);} 100%{transform:scale(1);} }
+
+/* done state */
+.dial-wrap.done .dial-progress{ stroke:var(--teal); filter:drop-shadow(0 0 14px rgba(95,201,176,0.85)); }
+.dial-wrap.done .dial-time{ color:var(--teal); }
+.dial-wrap.done .dial-head{ fill:var(--teal); }
+.dial-wrap.done{ animation:done-pop 0.5s ease; }
+@keyframes done-pop{ 0%{transform:scale(1);} 40%{transform:scale(1.05);} 100%{transform:scale(1);} }
+
+.dial-controls{display:flex; gap:12px; margin-top:34px;}
+.ctrl-btn{
+  width:58px; height:58px; border-radius:50%; border:1px solid var(--hairline); background:var(--panel);
+  color:var(--parchment); display:flex; align-items:center; justify-content:center; transition:all 0.15s ease;
+}
+.ctrl-btn.main{background:var(--amber); color:var(--ink); border:none; width:64px; height:64px;}
+.ctrl-btn.main:hover{opacity:0.92;}
+.ctrl-btn:hover{border-color:var(--muted);}
+.ctrl-btn:disabled{opacity:0.35; cursor:not-allowed;}
+.ctrl-btn svg{width:22px; height:22px;}
+
+.quick-set{display:flex; gap:8px; margin-top:22px; flex-wrap:wrap; justify-content:center;}
+.quick-chip{
+  padding:8px 16px; border-radius:999px; border:1px solid var(--hairline); background:transparent;
+  color:var(--muted); font-size:0.82rem; font-family:'JetBrains Mono';
+}
+.quick-chip:hover{color:var(--parchment); border-color:var(--muted);}
+
+/* shape picker */
+.shape-picker{display:flex; gap:10px; margin-top:26px; flex-wrap:wrap; justify-content:center; align-items:center;}
+.shape-picker .sp-label{font-size:0.74rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-right:2px;}
+.shape-btn{
+  width:42px; height:42px; border-radius:12px; border:1px solid var(--hairline); background:var(--panel);
+  display:flex; align-items:center; justify-content:center; transition:all 0.15s ease; padding:0;
+}
+.shape-btn svg{width:22px; height:22px; fill:none; stroke:var(--muted); stroke-width:2.2; transition:stroke 0.15s ease;}
+.shape-btn:hover{border-color:var(--muted);}
+.shape-btn:hover svg{stroke:var(--parchment);}
+.shape-btn.active{border-color:var(--amber); background:rgba(255,138,91,0.1);}
+.shape-btn.active svg{stroke:var(--amber);}
+
+.section-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:18px; border-bottom:1px solid var(--hairline); padding-bottom:14px;}
+.section-head h2{font-family:'Space Grotesk'; font-size:1.1rem; font-weight:600;}
+.section-head .count{color:var(--muted); font-size:0.85rem; font-family:'JetBrains Mono';}
+
+.timers-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:14px; margin-bottom:48px;}
+.timer-card{
+  background:var(--panel); border:1px solid var(--hairline); border-radius:14px; padding:18px;
+  text-align:left; color:var(--parchment); position:relative; transition:border-color 0.15s ease, transform 0.15s ease;
+  display:flex; flex-direction:column; gap:10px;
+}
+.timer-card:hover{border-color:var(--amber-dim); transform:translateY(-2px);}
+.timer-card.is-active{border-color:var(--amber);}
+.timer-card .tc-name{font-weight:600; font-size:0.98rem; padding-right:20px;}
+.timer-card .tc-len{font-family:'JetBrains Mono'; color:var(--amber); font-size:1.3rem;}
+.timer-card .tc-meta{font-size:0.75rem; color:var(--muted);}
+.timer-card .tc-del{ position:absolute; top:14px; right:14px; background:none; border:none; color:var(--muted); font-size:0.95rem; line-height:1; }
+.timer-card .tc-del:hover{color:var(--danger);}
+
+.add-timer-card{
+  border:1.5px dashed var(--hairline); border-radius:14px; padding:18px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:8px; color:var(--muted); background:transparent; min-height:108px;
+}
+.add-timer-card:hover{border-color:var(--amber-dim); color:var(--parchment);}
+.add-timer-card .plus{font-size:1.6rem; line-height:1;}
+
+.empty-note{color:var(--muted); font-size:0.88rem; padding:14px 0;}
+
+.badges-strip{display:flex; gap:10px; overflow-x:auto; padding-bottom:6px;}
+.badge-chip{ flex:0 0 auto; width:88px; display:flex; flex-direction:column; align-items:center; gap:6px; opacity:0.35; }
+.badge-chip.earned{opacity:1;}
+.badge-medal{
+  width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-family:'Space Grotesk'; font-weight:700; font-size:0.95rem; border:2px solid var(--hairline); color:var(--muted);
+}
+.badge-chip.earned .badge-medal{border-color:transparent; color:var(--ink);}
+.badge-label{font-size:0.68rem; text-align:center; color:var(--muted); line-height:1.3;}
+.badge-chip.earned .badge-label{color:var(--parchment);}
+
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(10,11,16,0.7); backdrop-filter:blur(3px);
+  display:none; align-items:center; justify-content:center; padding:20px; z-index:100;
+}
+.modal-overlay.active{display:flex;}
+.modal{
+  background:var(--panel); border:1px solid var(--hairline); border-radius:18px; padding:30px;
+  width:100%; max-width:440px; max-height:85vh; overflow-y:auto; position:relative;
+}
+.modal h2{font-family:'Space Grotesk'; font-size:1.2rem; margin-bottom:4px;}
+.modal p.modal-sub{color:var(--muted); font-size:0.85rem; margin-bottom:22px;}
+.modal-close{position:absolute; top:22px; right:22px; background:none; border:none; color:var(--muted); font-size:1.3rem;}
+.modal-close:hover{color:var(--parchment);}
+
+.modal label.field-label{margin-top:14px;}
+#new-timer-name{
+  width:100%; padding:13px 14px; background:var(--panel-raised); border:1px solid var(--hairline);
+  border-radius:10px; color:var(--parchment); font-size:0.95rem;
+}
+.duration-row{display:flex; gap:10px; margin-top:8px;}
+.duration-field{flex:1; text-align:center;}
+.duration-field input{
+  width:100%; padding:13px 10px; background:var(--panel-raised); border:1px solid var(--hairline);
+  border-radius:10px; color:var(--parchment); font-family:'JetBrains Mono'; font-size:1.1rem; text-align:center;
+}
+.duration-field .dunit{font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-top:6px; display:block;}
+.modal-actions{display:flex; gap:10px; margin-top:26px;}
+.modal-actions .btn{flex:1;}
+
+.badge-tabs{display:flex; gap:8px; margin-bottom:20px;}
+.badge-tab{ flex:1; padding:9px; border-radius:9px; border:1px solid var(--hairline); background:transparent; color:var(--muted); font-size:0.82rem; font-weight:500; }
+.badge-tab.active{background:var(--amber); color:var(--ink); border-color:var(--amber); font-weight:600;}
+.progress-summary{ background:var(--panel-raised); border-radius:12px; padding:14px 16px; margin-bottom:20px; font-size:0.85rem; color:var(--muted); }
+.progress-summary strong{color:var(--parchment); font-family:'JetBrains Mono';}
+.badge-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+.badge-tile{
+  display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 6px; border-radius:12px;
+  background:var(--panel-raised); opacity:0.4;
+}
+.badge-tile.earned{opacity:1; background:rgba(255,122,61,0.07);}
+.badge-tile .badge-medal{width:46px; height:46px; font-size:0.85rem;}
+.badge-tile .badge-label{font-size:0.66rem;}
+.badge-tile .badge-req{font-size:0.62rem; color:var(--muted); margin-top:-4px;}
+
+.guest-banner{
+  background:rgba(255,122,61,0.08); border:1px solid var(--amber-dim); border-radius:12px;
+  padding:12px 18px; font-size:0.85rem; color:var(--parchment); margin-bottom:30px; display:flex; align-items:center;
+  justify-content:space-between; gap:14px; flex-wrap:wrap;
+}
+.guest-banner span{color:var(--muted);}
+.guest-banner button{flex:0 0 auto;}
+
+@media (max-width:560px){
+  .dial-wrap{width:250px; height:250px;}
+  .dial-time{font-size:2.4rem;}
+  #view-app main{padding:28px 18px 70px;}
+  .badge-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<div id="view-about">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-brand">
+        <div class="mark"></div>
+        <span>Timer Lab</span>
+      </div>
+      <a href="#app" class="topbar-cta" data-go="app">Open the app</a>
+    </div>
+    <nav class="toplinks">
+      <a href="#how">How it works</a>
+      <a href="#badges">Badges</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a href="#app" class="login-link" data-go="app">Log in</a>
+  </header>
+
+  <section class="hero-about">
+    <div class="hero-eyebrow">No password, just a name</div>
+    <h1>Time yourself, <span class="accent">and watch the wins pile up.</span></h1>
+    <p class="lead">Timer Lab is a cozy little spot to set timers and actually finish them. Every time one runs out, you've earned something — a badge here, a milestone there. Nothing to manage, no streaks to feel guilty about. Just you, the clock, and a quiet sense of "hey, I did that."</p>
+    <div class="hero-actions">
+      <a href="#app" class="btn btn-primary" data-go="app">Let's go</a>
+      <a href="#how" class="btn btn-outline">How's it work?</a>
+    </div>
+    <div class="mini-dial">
+      <svg viewBox="0 0 120 120">
+        <circle class="track" cx="60" cy="60" r="54"></circle>
+        <circle class="prog" cx="60" cy="60" r="54"></circle>
+      </svg>
+      <div class="center mono">12:04</div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="section-eyebrow">How it works</div>
+    <h2 class="section-title">Honestly, there's not much to it.</h2>
+    <p class="section-sub">No setup, no tutorial, no "create your profile" wizard. Here's the whole thing:</p>
+    <div class="steps">
+      <div class="step">
+        <span class="num">01</span>
+        <h3>Tell us your name</h3>
+        <p>One word, that's it — no password, no email. Or don't, and just poke around as a guest. We won't pester you about it.</p>
+      </div>
+      <div class="step">
+        <span class="num">02</span>
+        <h3>Start a timer</h3>
+        <p>Spin one up on the dial, or save the ones you reach for a lot — your focus block, your tea steep, your "okay, ten more minutes."</p>
+      </div>
+      <div class="step">
+        <span class="num">03</span>
+        <h3>See it through</h3>
+        <p>Let it run to zero and a badge is yours. Bail early and it just doesn't count — no harm done, try again whenever.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="inner">
+      <div class="feature-row">
+        <div class="visual-card">
+          <div class="vc-row"><span class="vc-name">Deep work block</span><span class="vc-len mono">25:00</span></div>
+          <div class="vc-row"><span class="vc-name">Morning stretch</span><span class="vc-len mono">10:00</span></div>
+          <div class="vc-row"><span class="vc-name">Power nap</span><span class="vc-len mono">20:00</span></div>
+        </div>
+        <div class="copy">
+          <h3>The timers you actually use, right where you left them</h3>
+          <p>Give each one a name that means something to you — not "Timer 1," but the stuff you do every day. They'll be waiting next time, one tap away.</p>
+          <ul>
+            <li>Tap to start, every time</li>
+            <li>Watch your finish count tick up</li>
+            <li>Toss the ones you've moved on from</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="badges">
+    <div class="section-eyebrow">Badges</div>
+    <h2 class="section-title">Little trophies for showing up.</h2>
+    <p class="section-sub">There are two collections to fill. One's about how many timers you finish — from your very first all the way to Legend. The other's about the minutes you put in over time. Each badge has its own name and its own moment, so it always feels like you earned something new.</p>
+
+    <div class="tier-grid">
+      <div class="tier-card">
+        <div class="tier-medal" style="background:var(--bronze);"></div>
+        <h4>Bronze</h4>
+        <p>The beginning — your first finish and the early days.</p>
+      </div>
+      <div class="tier-card">
+        <div class="tier-medal" style="background:var(--silver);"></div>
+        <h4>Silver</h4>
+        <p>It's becoming a thing you do. Nice.</p>
+      </div>
+      <div class="tier-card">
+        <div class="tier-medal" style="background:var(--gold);"></div>
+        <h4>Gold</h4>
+        <p>You've clearly got the hang of this now.</p>
+      </div>
+      <div class="tier-card">
+        <div class="tier-medal" style="background:var(--platinum);"></div>
+        <h4>Platinum</h4>
+        <p>The serious stuff. Thousands of minutes, thousands of finishes.</p>
+      </div>
+    </div>
+
+    <div class="ladder">
+      <span class="rung cap">First Finish</span>
+      <span class="rung">Hat Trick</span>
+      <span class="rung">Warming Up</span>
+      <span class="rung">Centurion</span>
+      <span class="rung">Halfway Mark</span>
+      <span class="rung">Four Figures</span>
+      <span class="rung cap">Legend</span>
+    </div>
+    <div class="ladder">
+      <span class="rung cap">Warm-Up</span>
+      <span class="rung">Half Hour Hero</span>
+      <span class="rung">First Hour</span>
+      <span class="rung">Five-Hour Club</span>
+      <span class="rung">Deep Diver</span>
+      <span class="rung cap">Ten Thousand</span>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="inner faq-wrap" id="faq">
+      <div class="section-eyebrow">Questions</div>
+      <h2 class="section-title">Stuff you might be wondering.</h2>
+
+      <details class="faq-item" open>
+        <summary>Wait, no password?</summary>
+        <p>Nope. Just a name. Nothing to forget, nothing to reset, nothing to dig out of your email at 11pm.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can I just look around first?</summary>
+        <p>Of course. Hop in as a guest and use everything right away. Your timers and badges won't stick around between visits, but you can grab a name whenever you're ready to keep them.</p>
+      </details>
+      <details class="faq-item">
+        <summary>I stopped my timer early — why no badge?</summary>
+        <p>Badges are for the ones you see all the way through. Pausing's totally fine, but quitting before zero means it doesn't count just yet. No big deal — it'll be there next time.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What's the deal with the two collections?</summary>
+        <p>One counts how many timers you finish, big or small. The other adds up all your minutes over time. So a bunch of quick timers and a few long ones both get you somewhere.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="cta-block">
+    <h2 class="display">Go on, start the clock.</h2>
+    <p>You've spent longer reading this than your first timer will take.</p>
+    <a href="#app" class="btn btn-primary" data-go="app">Let's go</a>
+  </div>
+
+  <footer>
+    <div class="fbrand">
+      <div class="mark" style="width:18px;height:18px;border:1.5px solid var(--amber);border-radius:50%;"></div>
+      Timer Lab
+    </div>
+    <nav>
+      <a href="#app" data-go="app">Log in</a>
+      <a href="#how">How it works</a>
+      <a href="#badges">Badges</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </footer>
+
+</div>
+
+<div id="view-app" style="display:none;">
+
+  <div id="login-screen" class="screen active">
+    <div class="login-card">
+      <a href="#about" class="back-to-about" data-go="about">← Back to about</a>
+      <div class="brand-mark"></div>
+      <h1>Hey there 👋</h1>
+      <p class="sub">Tell us what to call you and we'll keep track of your timers and badges. No password — just a name.</p>
+      <label class="field-label" for="username-input">What should we call you?</label>
+      <input id="username-input" type="text" maxlength="20" placeholder="e.g. quietfox" autocomplete="off">
+      <div id="login-error"></div>
+      <button class="btn btn-primary full" id="login-btn">That's me</button>
+      <button class="btn btn-ghost" id="guest-btn">Just looking around</button>
+    </div>
+  </div>
+
+  <div id="app-screen" class="screen">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#about" class="link-btn" data-go="about" style="text-decoration:none;">← About</a>
+        <div class="topbar-brand">
+          <div class="mark"></div>
+          <span>Timer Lab</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="user-chip" id="user-chip">
+          <div class="dot" id="user-initial">G</div>
+          <span id="user-name-label">Guest</span>
+        </div>
+        <button class="icon-btn" id="badges-open-btn" title="Badges" style="display:none;">
+          🏆<span class="badge-pip hide" id="new-badge-pip"></span>
+        </button>
+        <button class="link-btn" id="logout-btn">Switch</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="guest-banner" id="guest-banner" style="display:none;">
+        <span>Just looking around — your timers and badges won't be saved this time. Grab a name whenever you want to keep them.</span>
+        <button class="btn btn-ghost" style="width:auto; margin-top:0; padding:8px 16px;" id="guest-signup-btn">Pick a name</button>
+      </div>
+
+      <section class="hero">
+        <div class="hero-eyebrow">Right now you've got</div>
+        <h1 id="hero-title">Grab a timer below, or dial up your own — <span class="active-name" id="active-timer-name">Custom</span></h1>
+
+        <div class="dial-wrap" id="dial-wrap">
+          <svg class="dial" viewBox="-12 -12 224 224">
+            <defs>
+              <linearGradient id="dial-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFB07A"></stop>
+                <stop offset="50%" stop-color="var(--amber)"></stop>
+                <stop offset="100%" stop-color="#FF6F47"></stop>
+                <animateTransform attributeName="gradientTransform" type="rotate"
+                  from="0 100 100" to="360 100 100" dur="8s" repeatCount="indefinite"/>
+              </linearGradient>
+            </defs>
+            <path class="dial-track" id="dial-track" d=""></path>
+            <path class="dial-progress" id="dial-progress" d="" pathLength="1000"
+                  stroke-dasharray="1000" stroke-dashoffset="1000"></path>
+            <circle class="dial-head" id="dial-head" r="6.5" cx="0" cy="0" style="opacity:0;"></circle>
+          </svg>
+          <div class="dial-center">
+            <div class="dial-time mono" id="dial-time">05:00</div>
+            <div class="dial-state" id="dial-state">Ready</div>
+          </div>
+        </div>
+
+        <div class="shape-picker" id="shape-picker">
+          <span class="sp-label">Shape</span>
+          <button class="shape-btn active" data-shape="circle" title="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></button>
+          <button class="shape-btn" data-shape="rounded" title="Rounded square"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/></svg></button>
+          <button class="shape-btn" data-shape="triangle" title="Triangle"><svg viewBox="0 0 24 24"><path d="M12 3 L21 20 L3 20 Z" stroke-linejoin="round"/></svg></button>
+          <button class="shape-btn" data-shape="hexagon" title="Hexagon"><svg viewBox="0 0 24 24"><path d="M12 2.5 L20 7 L20 17 L12 21.5 L4 17 L4 7 Z" stroke-linejoin="round"/></svg></button>
+          <button class="shape-btn" data-shape="star" title="Star"><svg viewBox="0 0 24 24"><path d="M12 2.5 L14.6 9.2 L21.5 9.6 L16 14 L17.9 20.6 L12 16.7 L6.1 20.6 L8 14 L2.5 9.6 L9.4 9.2 Z" stroke-linejoin="round"/></svg></button>
+          <button class="shape-btn" data-shape="heart" title="Heart"><svg viewBox="0 0 24 24"><path d="M12 20 C4 14.5 3 9.5 6.5 7 C9 5.2 12 6.8 12 9 C12 6.8 15 5.2 17.5 7 C21 9.5 20 14.5 12 20 Z" stroke-linejoin="round"/></svg></button>
+        </div>
+
+        <div class="quick-set" id="quick-set">
+          <button class="quick-chip" data-min="1">1m</button>
+          <button class="quick-chip" data-min="5">5m</button>
+          <button class="quick-chip" data-min="10">10m</button>
+          <button class="quick-chip" data-min="15">15m</button>
+          <button class="quick-chip" data-min="25">25m</button>
+          <button class="quick-chip" data-min="60">60m</button>
+        </div>
+
+        <div class="dial-controls">
+          <button class="ctrl-btn" id="reset-btn" title="Reset">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </button>
+          <button class="ctrl-btn main" id="play-pause-btn" title="Start">
+            <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="pause-icon" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          </button>
+          <button class="ctrl-btn" id="save-preset-btn" title="Save as timer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>My timers</h2>
+          <span class="count" id="timers-count">0</span>
+        </div>
+        <div class="timers-grid" id="timers-grid">
+          <button class="add-timer-card" id="add-timer-card">
+            <div class="plus">+</div>
+            <div>New timer</div>
+          </button>
+        </div>
+      </section>
+
+      <section id="badges-section" style="display:none;">
+        <div class="section-head">
+          <h2>Badges</h2>
+          <button class="link-btn" id="see-all-badges-btn">See all</button>
+        </div>
+        <div class="badges-strip" id="badges-strip"></div>
+      </section>
+
+      <section id="badges-locked" style="display:none;">
+        <div class="section-head">
+          <h2>Badges</h2>
+        </div>
+        <div style="background:var(--panel); border:1px dashed var(--hairline); border-radius:14px; padding:28px; text-align:center; color:var(--muted); font-size:0.9rem;">
+          Your badges show up here once you've got a name to attach them to.<br>
+          <button class="btn btn-primary" id="locked-signup-btn" style="margin-top:16px; padding:10px 20px;">Pick a name and start collecting</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="new-timer-overlay">
+    <div class="modal">
+      <button class="modal-close" id="new-timer-close">✕</button>
+      <h2>New timer</h2>
+      <p class="modal-sub">Name it something you'll recognize, set how long, and it'll be waiting for you.</p>
+      <label class="field-label" for="new-timer-name">Call it</label>
+      <input id="new-timer-name" type="text" maxlength="30" placeholder="e.g. Deep work block">
+      <label class="field-label">Length</label>
+      <div class="duration-row">
+        <div class="duration-field">
+          <input type="number" id="new-timer-hours" min="0" max="24" value="0">
+          <span class="dunit">hrs</span>
+        </div>
+        <div class="duration-field">
+          <input type="number" id="new-timer-minutes" min="0" max="59" value="5">
+          <span class="dunit">min</span>
+        </div>
+        <div class="duration-field">
+          <input type="number" id="new-timer-seconds" min="0" max="59" value="0">
+          <span class="dunit">sec</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="new-timer-cancel" style="margin-top:0;">Cancel</button>
+        <button class="btn btn-primary" id="new-timer-create">Create timer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="badges-overlay">
+    <div class="modal" style="max-width:520px;">
+      <button class="modal-close" id="badges-close">✕</button>
+      <h2>Your collection</h2>
+      <p class="modal-sub">Each one's for a timer you saw all the way through. Nice work.</p>
+      <div class="progress-summary" id="progress-summary"></div>
+      <div class="badge-tabs">
+        <button class="badge-tab active" data-tab="runs">Timers completed</button>
+        <button class="badge-tab" data-tab="minutes">Minutes timed</button>
+      </div>
+      <div class="badge-grid" id="badge-grid"></div>
+    </div>
+  </div>
+
+  <div id="toast" style="
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--panel); border:1px solid var(--amber); border-radius:14px; padding:16px 22px;
+    display:flex; align-items:center; gap:14px; opacity:0; transition:all 0.35s ease; z-index:200; max-width:90vw;
+    box-shadow:0 10px 40px rgba(0,0,0,0.4);">
+    <div id="toast-medal" style="width:40px; height:40px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk'; font-weight:700; font-size:0.8rem;"></div>
+    <div>
+      <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">Nice — new badge!</div>
+      <div id="toast-text" style="font-weight:600; font-family:'Space Grotesk';"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+function __tlmain(){
+  const aboutView = document.getElementById('view-about');
+  const appView = document.getElementById('view-app');
+
+  function showAbout(){
+    aboutView.style.display = 'block';
+    appView.style.display = 'none';
+  }
+  function showApp(){
+    aboutView.style.display = 'none';
+    appView.style.display = 'block';
+  }
+
+  document.addEventListener('click', function(e){
+    const goEl = e.target.closest('[data-go]');
+    if(!goEl) return;
+    e.preventDefault();
+    const dest = goEl.getAttribute('data-go');
+    if(dest === 'app'){ history.replaceState(null,'','#app'); showApp(); }
+    else { history.replaceState(null,'','#about'); showAbout(); window.scrollTo({top:0}); }
+  });
+
+  if(location.hash === '#app'){ showApp(); } else { showAbout(); }
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__tlmain);}else{__tlmain();}
+})();
+</script>
+
+<script>
+(function(){
+function __tlmain(){
+
+const RUN_MILESTONES = [1,3,7,15,30,60,100,175,300,500,750,1000,1500,2500,4000,6000,10000];
+const RUN_NAMES = {
+  1:'First Finish', 3:'Hat Trick', 7:'Lucky Seven', 15:'Warming Up', 30:'Dirty Thirty',
+  60:'Double Timer', 100:'Centurion', 175:'Triple Digits', 300:'On a Roll', 500:'Halfway Mark',
+  750:'Veteran', 1000:'Four Figures', 1500:'Relentless', 2500:'Quarter Master',
+  4000:'Iron Will', 6000:'Marathoner', 10000:'Legend'
+};
+
+const MINUTE_MILESTONES = [5,15,30,60,150,300,600,1200,2500,5000,7500,10000];
+const MIN_NAMES = {
+  5:'Warm-Up', 15:'Quarter Hour', 30:'Half Hour Hero', 60:'First Hour', 150:'Session Streak',
+  300:'Five-Hour Club', 600:'Ten-Hour Club', 1200:'Day Timer', 2500:'Deep Diver',
+  5000:'Time Bender', 7500:'Chrono Master', 10000:'Ten Thousand'
+};
+
+function tierForIndex(i, total){
+  const pct = i/(total-1);
+  if(pct < 0.25) return {name:'bronze', color:'var(--bronze)'};
+  if(pct < 0.5) return {name:'silver', color:'var(--silver)'};
+  if(pct < 0.8) return {name:'gold', color:'var(--gold)'};
+  return {name:'platinum', color:'var(--platinum)'};
+}
+
+const RUN_BADGES = RUN_MILESTONES.map((n,i)=>({
+  id:'run-'+n, type:'runs', threshold:n,
+  label: RUN_NAMES[n] || (n+' timers completed'),
+  sub: n===1 ? '1 timer finished' : n+' timers finished',
+  tier: tierForIndex(i, RUN_MILESTONES.length)
+}));
+const MINUTE_BADGES = MINUTE_MILESTONES.map((n,i)=>({
+  id:'min-'+n, type:'minutes', threshold:n,
+  label: MIN_NAMES[n] || (n+' min timed'),
+  sub: n+' minutes timed',
+  tier: tierForIndex(i, MINUTE_MILESTONES.length)
+}));
+const ALL_BADGES = [...RUN_BADGES, ...MINUTE_BADGES];
+
+/* ============ Dial shapes ============ */
+// Each path is drawn in a 200x200 box (centre 100,100). The starting point of
+// every path sits at top-centre so the countdown begins from 12 o'clock.
+const SHAPES = {
+  circle:   'M100,12 A88,88 0 1,1 99.99,12 Z',
+  rounded:  'M100,16 H152 A36,36 0 0 1 184,48 V152 A36,36 0 0 1 152,184 H48 A36,36 0 0 1 16,152 V48 A36,36 0 0 1 48,16 Z',
+  triangle: 'M100,14 L182,170 L18,170 Z',
+  hexagon:  'M100,10 L177.9,55 L177.9,145 L100,190 L22.1,145 L22.1,55 Z',
+  star:     'M100,8 L123.5,67.6 L187.5,71.6 L138,112.4 L154.1,174.4 L100,140 L45.9,174.4 L62,112.4 L12.5,71.6 L76.5,67.6 Z',
+  heart:    'M100,58 C100,40 122,28 146,44 C172,62 166,108 100,172 C34,108 28,62 54,44 C78,28 100,40 100,58 Z'
+};
+let currentShape = 'circle';
+
+let currentUser = null;
+let isGuest = false;
+let userData = { timers: [], runsCompleted: 0, secondsTimed: 0, badgesEarned: [], shape: 'circle' };
+
+let activeDurationSeconds = 5*60;
+let remainingSeconds = activeDurationSeconds;
+let activeTimerId = null;
+let timerInterval = null;
+let isRunning = false;
+
+function storageKey(username){ return 'timerlab:user:'+username.toLowerCase(); }
+
+async function loadUser(username){
+  try{
+    const raw = localStorage.getItem(storageKey(username));
+    if(raw){
+      const parsed = JSON.parse(raw);
+      return Object.assign({timers:[], runsCompleted:0, secondsTimed:0, badgesEarned:[], shape:'circle'}, parsed);
+    }
+  }catch(e){ /* not found or storage blocked */ }
+  return { timers:[], runsCompleted:0, secondsTimed:0, badgesEarned:[], shape:'circle' };
+}
+
+async function saveUser(){
+  if(isGuest) return;
+  try{
+    localStorage.setItem(storageKey(currentUser), JSON.stringify(userData));
+  }catch(e){ console.error('Save failed', e); }
+}
+
+const $ = id => document.getElementById(id);
+const loginScreen = $('login-screen');
+const appScreen = $('app-screen');
+
+$('login-btn').addEventListener('click', async ()=>{
+  const name = $('username-input').value.trim();
+  const err = $('login-error');
+  if(!name){ err.textContent = 'Enter a username to continue.'; return; }
+  if(!/^[a-zA-Z0-9_\-]{2,20}$/.test(name)){ err.textContent = 'Use 2–20 letters, numbers, _ or -.'; return; }
+  err.textContent = '';
+  currentUser = name;
+  isGuest = false;
+  userData = await loadUser(name);
+  enterApp();
+});
+$('guest-btn').addEventListener('click', ()=>{
+  currentUser = null;
+  isGuest = true;
+  userData = { timers:[], runsCompleted:0, secondsTimed:0, badgesEarned:[], shape:'circle' };
+  enterApp();
+});
+$('username-input').addEventListener('keydown', e=>{ if(e.key==='Enter') $('login-btn').click(); });
+
+$('logout-btn').addEventListener('click', ()=>{
+  stopTimerInterval();
+  loginScreen.classList.add('active');
+  appScreen.classList.remove('active');
+  $('username-input').value='';
+  $('login-error').textContent='';
+});
+$('guest-signup-btn').addEventListener('click', ()=>{ $('logout-btn').click(); });
+if($('locked-signup-btn')) $('locked-signup-btn').addEventListener('click', ()=>{ $('logout-btn').click(); });
+
+function enterApp(){
+  loginScreen.classList.remove('active');
+  appScreen.classList.add('active');
+  $('user-name-label').textContent = isGuest ? 'Guest' : currentUser;
+  $('user-initial').textContent = isGuest ? 'G' : currentUser[0].toUpperCase();
+  $('guest-banner').style.display = isGuest ? 'flex' : 'none';
+  $('badges-open-btn').style.display = isGuest ? 'none' : 'flex';
+  $('badges-section').style.display = isGuest ? 'none' : 'block';
+  $('badges-locked').style.display = isGuest ? 'block' : 'none';
+  renderTimersGrid();
+  renderBadgesStrip();
+  applyShape(userData.shape || 'circle', false);
+  resetDialToCustom(5*60);
+}
+
+/* ---- Path-based dial ---- */
+const progressPath = $('dial-progress');
+const trackPath = $('dial-track');
+const headDot = $('dial-head');
+let progressTotalLen = 0; // actual geometric length, for head-dot positioning
+
+function applyShape(name, save){
+  if(!SHAPES[name]) name = 'circle';
+  currentShape = name;
+  trackPath.setAttribute('d', SHAPES[name]);
+  progressPath.setAttribute('d', SHAPES[name]);
+  // recompute geometric length for the head dot
+  progressTotalLen = progressPath.getTotalLength();
+  // sync the shape-picker buttons
+  document.querySelectorAll('.shape-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.shape===name);
+  });
+  updateDialDisplay();
+  if(save){
+    userData.shape = name;
+    saveUser();
+  }
+}
+
+document.querySelectorAll('.shape-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=> applyShape(btn.dataset.shape, true));
+});
+
+function formatTime(totalSeconds){
+  totalSeconds = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(totalSeconds/3600);
+  const m = Math.floor((totalSeconds%3600)/60);
+  const s = totalSeconds%60;
+  if(h>0) return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+  return [m,s].map(v=>String(v).padStart(2,'0')).join(':');
+}
+
+function updateDialDisplay(){
+  $('dial-time').textContent = formatTime(remainingSeconds);
+  const fraction = activeDurationSeconds>0 ? (1 - remainingSeconds/activeDurationSeconds) : 0;
+  // pathLength is normalised to 1000, so offset math is shape-independent
+  progressPath.setAttribute('stroke-dashoffset', (1000*(1-fraction)).toFixed(1));
+
+  // move the glowing head dot to the tip of the progress
+  if(progressTotalLen>0 && fraction>0 && fraction<1){
+    const pt = progressPath.getPointAtLength(fraction*progressTotalLen);
+    headDot.setAttribute('cx', pt.x.toFixed(2));
+    headDot.setAttribute('cy', pt.y.toFixed(2));
+    headDot.style.opacity = isRunning ? '1' : '0.7';
+  } else {
+    headDot.style.opacity = '0';
+  }
+
+  const wrap = $('dial-wrap');
+  if(remainingSeconds<=0){
+    wrap.classList.add('done');
+    wrap.classList.remove('running');
+    $('dial-state').textContent = 'Complete';
+  } else {
+    wrap.classList.remove('done');
+    wrap.classList.toggle('running', isRunning);
+    $('dial-state').textContent = isRunning ? 'Running' : 'Ready';
+  }
+}
+
+function setActiveTimerName(name){ $('active-timer-name').textContent = name; }
+
+function resetDialToCustom(seconds){
+  activeTimerId = null;
+  activeDurationSeconds = seconds;
+  remainingSeconds = seconds;
+  setActiveTimerName('Custom');
+  pauseTimer();
+  updateDialDisplay();
+  highlightActiveCard();
+}
+
+function loadPreset(timer){
+  activeTimerId = timer.id;
+  activeDurationSeconds = timer.durationSeconds;
+  remainingSeconds = timer.durationSeconds;
+  setActiveTimerName(timer.name);
+  pauseTimer();
+  updateDialDisplay();
+  highlightActiveCard();
+}
+
+function highlightActiveCard(){
+  document.querySelectorAll('.timer-card').forEach(card=>{
+    card.classList.toggle('is-active', card.dataset.id === String(activeTimerId));
+  });
+}
+
+function pauseTimer(){
+  isRunning = false;
+  $('play-icon').style.display='block';
+  $('pause-icon').style.display='none';
+  stopTimerInterval();
+  $('dial-wrap').classList.remove('running');
+  if(remainingSeconds>0) $('dial-state').textContent = 'Ready';
+}
+
+function stopTimerInterval(){
+  if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
+  isRunning=false;
+}
+
+async function onTimerComplete(){
+  stopTimerInterval();
+  $('play-icon').style.display='block';
+  $('pause-icon').style.display='none';
+  updateDialDisplay();
+
+  if(activeTimerId){
+    const t = userData.timers.find(t=>t.id===activeTimerId);
+    if(t) t.timesCompleted = (t.timesCompleted||0)+1;
+  }
+
+  userData.runsCompleted += 1;
+  userData.secondsTimed += activeDurationSeconds;
+
+  const newlyEarned = checkAndAwardBadges();
+  await saveUser();
+  renderTimersGrid();
+  renderBadgesStrip();
+
+  if(newlyEarned.length && !isGuest){
+    showBadgeToast(newlyEarned[0]);
+  }
+}
+
+function startTimer(){
+  if(remainingSeconds<=0) return;
+  isRunning = true;
+  $('play-icon').style.display='none';
+  $('pause-icon').style.display='block';
+  $('dial-state').textContent = 'Running';
+  $('dial-wrap').classList.add('running');
+  const timeEl = $('dial-time');
+  timerInterval = setInterval(async ()=>{
+    remainingSeconds -= 1;
+    updateDialDisplay();
+    // little bounce on the digits each second
+    timeEl.classList.remove('tick');
+    void timeEl.offsetWidth; // restart animation
+    timeEl.classList.add('tick');
+    if(remainingSeconds<=0){
+      await onTimerComplete();
+    }
+  }, 1000);
+}
+
+$('play-pause-btn').addEventListener('click', ()=>{
+  if(remainingSeconds<=0){ return; }
+  if(isRunning) pauseTimer(); else startTimer();
+});
+$('reset-btn').addEventListener('click', ()=>{
+  pauseTimer();
+  remainingSeconds = activeDurationSeconds;
+  updateDialDisplay();
+});
+
+document.querySelectorAll('.quick-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    if(isRunning) return;
+    const minutes = parseInt(chip.dataset.min,10);
+    resetDialToCustom(minutes*60);
+  });
+});
+
+$('save-preset-btn').addEventListener('click', ()=>{
+  openNewTimerModal(activeDurationSeconds);
+});
+
+function checkAndAwardBadges(){
+  const newly = [];
+  RUN_BADGES.forEach(b=>{
+    if(userData.runsCompleted >= b.threshold && !userData.badgesEarned.includes(b.id)){
+      userData.badgesEarned.push(b.id);
+      newly.push(b);
+    }
+  });
+  const minutesTimed = Math.floor(userData.secondsTimed/60);
+  MINUTE_BADGES.forEach(b=>{
+    if(minutesTimed >= b.threshold && !userData.badgesEarned.includes(b.id)){
+      userData.badgesEarned.push(b.id);
+      newly.push(b);
+    }
+  });
+  return newly;
+}
+
+function showBadgeToast(badge){
+  const toast = $('toast');
+  $('toast-medal').style.background = badge.tier.color;
+  $('toast-medal').style.color = 'var(--ink)';
+  $('toast-medal').textContent = badge.type==='runs' ? '#'+badge.threshold : badge.threshold+'m';
+  $('toast-text').textContent = badge.label;
+  toast.style.opacity='1';
+  toast.style.transform='translateX(-50%) translateY(0)';
+  setTimeout(()=>{
+    toast.style.opacity='0';
+    toast.style.transform='translateX(-50%) translateY(20px)';
+  }, 3200);
+  $('new-badge-pip').classList.remove('hide');
+}
+
+function renderBadgesStrip(){
+  const strip = $('badges-strip');
+  strip.innerHTML='';
+  ALL_BADGES.forEach(b=>{
+    const earned = userData.badgesEarned.includes(b.id);
+    const chip = document.createElement('div');
+    chip.className = 'badge-chip' + (earned?' earned':'');
+    const medal = document.createElement('div');
+    medal.className='badge-medal';
+    medal.style.background = earned ? b.tier.color : 'transparent';
+    medal.textContent = b.type==='runs' ? '#'+b.threshold : b.threshold+'m';
+    const label = document.createElement('div');
+    label.className='badge-label';
+    label.textContent = b.label;
+    chip.appendChild(medal);
+    chip.appendChild(label);
+    strip.appendChild(chip);
+  });
+}
+
+let badgesModalTab = 'runs';
+function renderBadgesModal(){
+  const minutesTimed = Math.floor(userData.secondsTimed/60);
+  $('progress-summary').innerHTML =
+    `<strong>${userData.runsCompleted}</strong> timers completed &nbsp;·&nbsp; <strong>${minutesTimed}</strong> minutes timed &nbsp;·&nbsp; <strong>${userData.badgesEarned.length}</strong> badges earned`;
+
+  document.querySelectorAll('.badge-tab').forEach(t=> t.classList.toggle('active', t.dataset.tab===badgesModalTab));
+
+  const list = badgesModalTab==='runs' ? RUN_BADGES : MINUTE_BADGES;
+  const grid = $('badge-grid');
+  grid.innerHTML='';
+  list.forEach(b=>{
+    const earned = userData.badgesEarned.includes(b.id);
+    const tile = document.createElement('div');
+    tile.className = 'badge-tile' + (earned?' earned':'');
+    const medal = document.createElement('div');
+    medal.className='badge-medal';
+    medal.style.background = earned ? b.tier.color : 'transparent';
+    medal.textContent = b.type==='runs' ? '#'+b.threshold : b.threshold+'m';
+    const label = document.createElement('div');
+    label.className='badge-label';
+    label.style.fontWeight='600';
+    label.textContent = b.label;
+    const req = document.createElement('div');
+    req.className='badge-req';
+    req.textContent = earned ? 'Earned · '+b.sub : b.sub;
+    tile.appendChild(medal); tile.appendChild(label); tile.appendChild(req);
+    grid.appendChild(tile);
+  });
+}
+
+$('badges-open-btn').addEventListener('click', ()=>{
+  $('new-badge-pip').classList.add('hide');
+  renderBadgesModal();
+  $('badges-overlay').classList.add('active');
+});
+$('see-all-badges-btn').addEventListener('click', ()=> $('badges-open-btn').click());
+$('badges-close').addEventListener('click', ()=> $('badges-overlay').classList.remove('active'));
+document.querySelectorAll('.badge-tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{ badgesModalTab = tab.dataset.tab; renderBadgesModal(); });
+});
+
+function renderTimersGrid(){
+  const grid = $('timers-grid');
+  grid.innerHTML='';
+  $('timers-count').textContent = userData.timers.length;
+
+  if(userData.timers.length===0){
+    const note = document.createElement('div');
+    note.className='empty-note';
+    note.textContent='Nothing saved yet. Set a time above and tap the little save icon, or just hit + to make one.';
+    grid.appendChild(note);
+  }
+
+  userData.timers.slice().reverse().forEach(timer=>{
+    const card = document.createElement('button');
+    card.className='timer-card';
+    card.dataset.id = timer.id;
+    card.innerHTML = `
+      <div class="tc-name">${escapeHtml(timer.name)}</div>
+      <div class="tc-len mono">${formatTime(timer.durationSeconds)}</div>
+      <div class="tc-meta">${timer.timesCompleted||0} completion${timer.timesCompleted===1?'':'s'}</div>
+      <button class="tc-del" title="Delete" type="button">✕</button>
+    `;
+    card.addEventListener('click', (e)=>{
+      if(e.target.classList.contains('tc-del')) return;
+      loadPreset(timer);
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+    card.querySelector('.tc-del').addEventListener('click', async (e)=>{
+      e.stopPropagation();
+      userData.timers = userData.timers.filter(t=>t.id!==timer.id);
+      if(activeTimerId===timer.id) resetDialToCustom(5*60);
+      await saveUser();
+      renderTimersGrid();
+    });
+    grid.appendChild(card);
+  });
+
+  const addCard = document.createElement('button');
+  addCard.className='add-timer-card';
+  addCard.id='add-timer-card';
+  addCard.innerHTML = `<div class="plus">+</div><div>New timer</div>`;
+  addCard.addEventListener('click', ()=> openNewTimerModal(5*60));
+  grid.appendChild(addCard);
+
+  highlightActiveCard();
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function openNewTimerModal(seedSeconds){
+  const h = Math.floor(seedSeconds/3600);
+  const m = Math.floor((seedSeconds%3600)/60);
+  const s = seedSeconds%60;
+  $('new-timer-name').value='';
+  $('new-timer-hours').value=h;
+  $('new-timer-minutes').value=m;
+  $('new-timer-seconds').value=s;
+  $('new-timer-overlay').classList.add('active');
+  setTimeout(()=> $('new-timer-name').focus(), 50);
+}
+function closeNewTimerModal(){ $('new-timer-overlay').classList.remove('active'); }
+$('new-timer-close').addEventListener('click', closeNewTimerModal);
+$('new-timer-cancel').addEventListener('click', closeNewTimerModal);
+
+$('new-timer-create').addEventListener('click', async ()=>{
+  const name = $('new-timer-name').value.trim() || 'Untitled timer';
+  const h = parseInt($('new-timer-hours').value,10)||0;
+  const m = parseInt($('new-timer-minutes').value,10)||0;
+  const s = parseInt($('new-timer-seconds').value,10)||0;
+  const total = h*3600 + m*60 + s;
+  if(total<=0){ alert('Set a length greater than zero.'); return; }
+  const timer = { id: 't'+Date.now(), name, durationSeconds: total, timesCompleted:0 };
+  userData.timers.push(timer);
+  await saveUser();
+  closeNewTimerModal();
+  renderTimersGrid();
+  loadPreset(timer);
+});
+
+[$('new-timer-overlay'), $('badges-overlay')].forEach(ov=>{
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) ov.classList.remove('active'); });
+});
+
+applyShape('circle', false);
+updateDialDisplay();
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__tlmain);}else{__tlmain();}
+})();
+</script>
+</body>
+</html>
